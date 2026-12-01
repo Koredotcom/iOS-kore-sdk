@@ -22,6 +22,7 @@
 		95FCA9B22FBAA1DC00C81E36 /* SampleAudioComposeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95FCA9B12FBAA1DC00C81E36 /* SampleAudioComposeView.swift */; };
 		9A3B19369ABDCDF5030E7B7E /* Pods_KoreBotSDKDemo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE91BE4E497989D44D73FFB9 /* Pods_KoreBotSDKDemo.framework */; };
 		D175AD4E1CEF0CD500BB9442 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D175AD4D1CEF0CD500BB9442 /* AppDelegate.swift */; };
+		0A1B2C3D4E5F60718293A4B5 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F60718293A4B6 /* SceneDelegate.swift */; };
 		D175AD581CEF0CD500BB9442 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D175AD561CEF0CD500BB9442 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
 
@@ -44,6 +45,7 @@
 		BE91BE4E497989D44D73FFB9 /* Pods_KoreBotSDKDemo.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_KoreBotSDKDemo.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D175AD4A1CEF0CD500BB9442 /* Kore Bot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kore Bot.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D175AD4D1CEF0CD500BB9442 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		0A1B2C3D4E5F60718293A4B6 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		D175AD571CEF0CD500BB9442 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		D175AD591CEF0CD500BB9442 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E4082FF73647689A4264EC3A /* Pods-KoreBotSDKDemo.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KoreBotSDKDemo.debug.xcconfig"; path = "Target Support Files/Pods-KoreBotSDKDemo/Pods-KoreBotSDKDemo.debug.xcconfig"; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 			isa = PBXGroup;
 			children = (
 				D175AD4D1CEF0CD500BB9442 /* AppDelegate.swift */,
+				0A1B2C3D4E5F60718293A4B6 /* SceneDelegate.swift */,
 				9516E0D22B4EA35C00A161D1 /* ViewController.swift */,
 				9516E0D32B4EA35C00A161D1 /* ViewController.xib */,
 				95B56D3E2B45428B002A49D7 /* Assets.xcassets */,
@@ -283,6 +286,7 @@
 				9507C89C2DDF068600317653 /* LinkTemplateBubbleview.swift in Sources */,
 				95C8FADE2BF5D9930069CDCA /* SampleView1.swift in Sources */,
 				9516E0D42B4EA35C00A161D1 /* ViewController.swift in Sources */,
+				0A1B2C3D4E5F60718293A4B5 /* SceneDelegate.swift in Sources */,
 				95FCA9AE2FBA971500C81E36 /* SampleHeaderView.swift in Sources */,
 				95FCA9B22FBAA1DC00C81E36 /* SampleAudioComposeView.swift in Sources */,
 				D175AD4E1CEF0CD500BB9442 /* AppDelegate.swift in Sources */,
