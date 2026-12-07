@@ -49,7 +49,7 @@ class CalenderViewController: UIViewController {
     let dateFormatter = DateFormatter()
     var compareStartDate : String?
     var compareEndDate : String?
-    let bundle = Bundle(for: CalenderViewController.self)
+    let bundle = Bundle.sdkModule
       var isStartDateComing = false
     
     // MARK: init
