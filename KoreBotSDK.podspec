@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
     s.name = 'KoreBotSDK'
-    s.version = '6.0.2'
+    s.version = '6.0.3'
     s.license  = {:type => 'MIT', :file => 'LICENSE' }
     s.summary = 'KoreBotSDK lets a user interact with Kore bots'
     s.homepage = 'https://kore.ai'
