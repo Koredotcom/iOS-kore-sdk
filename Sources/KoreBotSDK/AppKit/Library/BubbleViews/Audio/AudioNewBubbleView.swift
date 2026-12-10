@@ -362,9 +362,9 @@ extension AudioNewBubbleView {
 
             do {
                 let fileManager = FileManager.default
-                // Get Documents directory
-                let documentsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                let destinationURL = documentsURL.appendingPathComponent(url.lastPathComponent)
+                // Stage the download only for the share sheet; Documents is
+                // included in device backups.
+                let destinationURL = fileManager.temporaryDirectory.appendingPathComponent(url.lastPathComponent)
 
                 // Remove existing file if any
                 if fileManager.fileExists(atPath: destinationURL.path) {
@@ -375,7 +375,8 @@ extension AudioNewBubbleView {
                 try fileManager.moveItem(at: localURL, to: destinationURL)
 
                 DispatchQueue.main.async {
-                    print("File downloaded to: \(destinationURL.path)")
+                    downloadFileURL = destinationURL
+                    NotificationCenter.default.post(name: Notification.Name(activityViewControllerNotification), object: nil)
                     toastMessageStr = fileSavedSuccessfullyToastMsg
                     NotificationCenter.default.post(name: Notification.Name(pdfcTemplateViewNotification), object: "Show")
                 }

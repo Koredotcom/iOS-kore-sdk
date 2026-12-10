@@ -112,18 +112,49 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
     }
     
     @IBAction func tapsOnDownloadBtnAction(_ sender: Any) {
-        if let payload = imageDataDic["payload"] as? [String: Any]{
-            if let imageurlStr = payload["url"] as? String, let url = URL(string:imageurlStr){
-                funcDownloadFile(url:url)
+        if  imageDataDic["type"] as? String == "video" {
+            let payload = imageDataDic["payload"] as? [String: Any]
+            let videoURLString = payload?["url"] as? String
+                ?? imageDataDic["videoUrl"] as? String
+                ?? imageDataDic["url"] as? String
+            guard let videoURLString = videoURLString,
+                  let videoURL = URL(string: videoURLString) else {
+                toastMessageStr = vileDownloadFailedToastMsg
+                NotificationCenter.default.post(name: Notification.Name(pdfcTemplateViewNotification), object: "Show")
+                return
+            }
+
+            toastMessageStr = fileDownloadingToastMsg
+            NotificationCenter.default.post(name: Notification.Name(pdfcTemplateViewNotification), object: "Show")
+            let fileName = "\(Int(Date().timeIntervalSince1970))_\(videoURL.lastPathComponent)"
+            downloadVideo(from: videoURLString, fileName: fileName) { savedURL in
+                DispatchQueue.main.async {
+                    guard let savedURL = savedURL else {
+                        toastMessageStr = vileDownloadFailedToastMsg
+                        NotificationCenter.default.post(name: Notification.Name(pdfcTemplateViewNotification), object: "Show")
+                        return
+                    }
+
+                    downloadImage = nil
+                    downloadFileURL = savedURL
+                    NotificationCenter.default.post(name: Notification.Name(activityViewControllerNotification), object: nil)
+                }
             }
         }else{
-            if let urlStr = imageDataDic["url"] as? String{
-                if let url = URL(string: urlStr){
+            if let payload = imageDataDic["payload"] as? [String: Any]{
+                if let imageurlStr = payload["url"] as? String, let url = URL(string:imageurlStr){
                     funcDownloadFile(url:url)
+                }
+            }else{
+                if let urlStr = imageDataDic["url"] as? String{
+                    if let url = URL(string: urlStr){
+                        funcDownloadFile(url:url)
+                    }
                 }
             }
         }
         
+
     }
     
     func funcDownloadFile(url:URL){
@@ -141,6 +172,9 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
 
             if let image = UIImage(data: data) {
                 DispatchQueue.main.async {
+                    // Share the image decoded from this download, not a stale
+                    // file URL left by another media download.
+                    downloadFileURL = nil
                     downloadImage = image
                     NotificationCenter.default.post(name: Notification.Name(activityViewControllerNotification), object: nil)
                 }
@@ -424,8 +458,9 @@ extension MultiImageBubbleView{
                         let fileName = "\(timeStamp ?? 0)\(url.lastPathComponent)"
                         self.downloadVideo(from: urlStr, fileName: fileName) { savedURL in
                             if let savedURL = savedURL {
-                                print("Video saved at: \(savedURL.path)")
                                 DispatchQueue.main.async {
+                                    downloadFileURL = savedURL
+                                    NotificationCenter.default.post(name: Notification.Name(activityViewControllerNotification), object: nil)
                                     toastMessageStr = fileSavedSuccessfullyToastMsg
                                     NotificationCenter.default.post(name: Notification.Name(pdfcTemplateViewNotification), object: "Show")
                                 }
@@ -476,10 +511,10 @@ extension MultiImageBubbleView{
                 return
             }
             
-            // Get Documents folder
+            // Stage in temporary storage for the share sheet. Do not persist
+            // chat downloads in Documents or include them in device backups.
             let fileManager = FileManager.default
-            let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
-            let destinationURL = documentsDirectory.appendingPathComponent(fileName)
+            let destinationURL = fileManager.temporaryDirectory.appendingPathComponent(fileName)
             
             // Remove existing file if needed
             if fileManager.fileExists(atPath: destinationURL.path) {

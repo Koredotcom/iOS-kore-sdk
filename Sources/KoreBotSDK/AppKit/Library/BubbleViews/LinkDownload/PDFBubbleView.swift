@@ -180,10 +180,10 @@ class PDFBubbleView: BubbleView {
                     return
                 }
     
-                // Move the file to a permanent location if needed
+                // Keep a temporary copy only for the share sheet. Do not save
+                // user downloads into Documents, where they would be backed up.
                 let fileManager = FileManager.default
-                let docsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
-                let destURL = docsURL.appendingPathComponent("\(fileName)")
+                let destURL = fileManager.temporaryDirectory.appendingPathComponent("\(fileName)")
     
                 try? fileManager.removeItem(at: destURL) // Clean up if needed
                 do {

@@ -2249,9 +2249,25 @@ public class ChatMessagesViewController: UIViewController, BotMessagesViewDelega
         if dataString == "Copy"{
             self.toastMessage(copiedMsg)
         }else{
-            let activityItem: [Any] = [downloadFileURL as? Any, downloadImage as? Any]
-            let activityViewController = UIActivityViewController(activityItems: activityItem, applicationActivities: nil)
+            // Pass a concrete item to UIKit. Wrapping optional values as Any
+            // can make the share preview use the host app's icon instead.
+            let activityItems: [Any]
+            if let fileURL = downloadFileURL {
+                activityItems = [fileURL]
+            } else if let image = downloadImage {
+                activityItems = [image]
+            } else {
+                return
+            }
+            let activityViewController = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
             activityViewController.popoverPresentationController?.sourceView = self.view // so that iPads won't crash
+            activityViewController.completionWithItemsHandler = { _, _, _, _ in
+                if let url = downloadFileURL,
+                   url.deletingLastPathComponent() == FileManager.default.temporaryDirectory {
+                    try? FileManager.default.removeItem(at: url)
+                    downloadFileURL = nil
+                }
+            }
             
             // exclude some activity types from the list (optional)
             activityViewController.excludedActivityTypes = [ UIActivity.ActivityType.airDrop, UIActivity.ActivityType.postToFacebook ]
