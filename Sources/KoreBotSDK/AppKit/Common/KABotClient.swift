@@ -1021,6 +1021,9 @@ open class KABotClient: NSObject {
     }
     
     // MARK: -
+    /// Returns the legacy SQLite chat-store path. Chat data is now held in memory,
+    /// so this file is not created by the SDK.
+    @available(*, deprecated, message: "Chat data is stored in memory; there is no on-disk chat database.")
     open func datastorePath() -> URL {
         let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
         let url = urls[urls.count-1] as NSURL

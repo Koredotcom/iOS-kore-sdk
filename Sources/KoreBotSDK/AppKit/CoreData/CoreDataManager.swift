@@ -18,6 +18,9 @@ class CoreDataManager: NSObject {
     
     // MARK: - initialize core data stack
     private func initializeCoreDataStack() {
+        // Remove a database left behind by SDK versions that persisted chat data.
+        // The current store is in-memory and must never reopen the legacy file.
+        self.removeLegacyPersistentStoreFiles()
         self.saveChanges()
     }
     
@@ -33,13 +36,12 @@ class CoreDataManager: NSObject {
     
     private lazy var persistentStoreCoordinator: NSPersistentStoreCoordinator = {
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: self.managedObjectModel)
-        let url = self.applicationDocumentsDirectory.appendingPathComponent(".Bots.sqlite")
-        var failureReason = "There was an error creating or loading the application's saved data."
+        let failureReason = "There was an error creating the in-memory chat store."
         do {
-            try coordinator.addPersistentStore(ofType: NSSQLiteStoreType, configurationName: nil, at: url, options: nil)
+            try coordinator.addPersistentStore(ofType: NSInMemoryStoreType, configurationName: nil, at: nil, options: nil)
         } catch {
             var dict = [String: AnyObject]()
-            dict[NSLocalizedDescriptionKey] = "Failed to initialize the application's saved data" as AnyObject?
+            dict[NSLocalizedDescriptionKey] = "Failed to initialize the in-memory chat store" as AnyObject?
             dict[NSLocalizedFailureReasonErrorKey] = failureReason as AnyObject?
             
             dict[NSUnderlyingErrorKey] = error as NSError
@@ -96,9 +98,26 @@ class CoreDataManager: NSObject {
     }
     
     // MARK: - helpers
-    private lazy var applicationDocumentsDirectory: NSURL = {
-        let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-        return urls[urls.count-1] as NSURL
-    }()
-    
+    private func removeLegacyPersistentStoreFiles() {
+        guard let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).last else {
+            return
+        }
+
+        let storeURL = documentsDirectory.appendingPathComponent(".Bots.sqlite")
+        let legacyStoreFiles = [
+            storeURL,
+            URL(fileURLWithPath: storeURL.path + "-wal"),
+            URL(fileURLWithPath: storeURL.path + "-shm"),
+            URL(fileURLWithPath: storeURL.path + "-journal")
+        ]
+        let fileManager = FileManager.default
+
+        for fileURL in legacyStoreFiles where fileManager.fileExists(atPath: fileURL.path) {
+            do {
+                try fileManager.removeItem(at: fileURL)
+            } catch {
+                NSLog("Unable to remove legacy chat store file at %@: %@", fileURL.path, error.localizedDescription)
+            }
+        }
+    }
 }

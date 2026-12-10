@@ -71,6 +71,8 @@ botConnect.show()
 | `history_enable` | `Bool` | `true` | Enables loading and displaying chat history. Maps to `SDKConfiguration.botConfig.isShowChatHistory`. |
 | `history_batch_size` | `Int` | `20` | Number of messages fetched per history API call. |
 
+On iOS, messages are cached in an in-memory Core Data store for the active app process. The SDK does not create `Documents/.Bots.sqlite`; after an app restart, history is loaded again from the server when the chat connects. The in-memory cache is cleared when the process exits.
+
 ---
 
 ### 3.3 Connection & network
