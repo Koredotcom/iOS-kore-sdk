@@ -41,9 +41,7 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
                  if let text = imageDataDic["text"] as? String {
                     textLblHeightConstarint.constant = 30.0
                     textlabel.text = text
-                    self.collectionView.frame = CGRect.init(x: self.bounds.origin.x, y: self.bounds.origin.y+30, width: self.bounds.size.width, height: self.bounds.size.height)
                 }else{
-                    self.collectionView.frame = self.bounds
                     textlabel.text = ""
                 }
             }
@@ -68,6 +66,8 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
     var INNER_PADDING: CGFloat = 10.0
     var IMAGE_COMPONENT_HEIGHT: CGFloat = 80.0
     var MAX_CELLS: Int = 5
+    // Collection view size the item sizes were last computed for.
+    private var lastCollectionViewSize: CGSize = .zero
     
     override func applyBubbleMask() {
         //nothing to put here
@@ -107,8 +107,23 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
     
     override func layoutSubviews() {
         super.layoutSubviews()
-        
-       // self.collectionView.frame = self.bounds
+        // Item sizes come from the collection view's bounds. The first layout
+        // pass can run before Auto Layout gives the bubble its final width, so
+        // recompute the item sizes whenever the collection view is resized.
+        // Otherwise the image or video fills only part of the bubble.
+        if collectionView.bounds.size != lastCollectionViewSize {
+            lastCollectionViewSize = collectionView.bounds.size
+            collectionView.collectionViewLayout.invalidateLayout()
+        }
+    }
+    
+    private func attachPlayerView(to cell: ImageComponentCollectionViewCell) {
+        // Remove the player view left over from a previous use of this cell.
+        cell.videoPlayerView.subviews.forEach { $0.removeFromSuperview() }
+        let playerView: UIView = cell.playerViewController.view
+        playerView.frame = cell.videoPlayerView.bounds
+        playerView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cell.videoPlayerView.addSubview(playerView)
     }
     
     @IBAction func tapsOnDownloadBtnAction(_ sender: Any) {
@@ -255,10 +270,9 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
            
             cell.playerViewController = AVPlayerViewController()
             cell.playerViewController.player = cell.player
-            cell.playerViewController.view.frame = cell.videoPlayerView.frame
             cell.playerViewController.videoGravity = AVLayerVideoGravity.resizeAspectFill
             cell.playerViewController.player?.pause()
-            cell.videoPlayerView.addSubview(cell.playerViewController.view)
+            attachPlayerView(to: cell)
             cell.playerViewController.view.backgroundColor = .black
         
             cell.menuBtn.tag = indexPath.item
@@ -280,10 +294,9 @@ class MultiImageBubbleView : BubbleView, UICollectionViewDataSource, UICollectio
                 
                 cell.playerViewController = AVPlayerViewController()
                 cell.playerViewController.player = cell.player
-                cell.playerViewController.view.frame = cell.videoPlayerView.frame
                 cell.playerViewController.videoGravity = AVLayerVideoGravity.resizeAspectFill
                 cell.playerViewController.player?.pause()
-                cell.videoPlayerView.addSubview(cell.playerViewController.view)
+                attachPlayerView(to: cell)
                 cell.playerViewController.view.backgroundColor = .black
                 
                 cell.menuBtn.tag = indexPath.item

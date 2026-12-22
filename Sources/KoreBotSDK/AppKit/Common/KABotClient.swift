@@ -1132,20 +1132,22 @@ open class KABotClient: NSObject {
                 guard var jsonString = data["text"] as? String else {
                     continue
                 }
-                if let channels = message.channels, let attachments = channels.first?.attachments {
-                    if attachments.count > 0{
-                        let firstAttchments = attachments.first
-                        let fileUrl = firstAttchments?["url"] as? [String: Any]
-                        var payloadDic: [String: Any] = [
-                            "name": firstAttchments?["fileName"],
-                            "payload": [
+                if message.type == "outgoing"{
+                    if let channels = message.channels, let attachments = channels.first?.attachments {
+                        if attachments.count > 0{
+                            let firstAttchments = attachments.first
+                            let fileUrl = firstAttchments?["url"] as? [String: Any]
+                            var payloadDic: [String: Any] = [
                                 "name": firstAttchments?["fileName"],
-                                "url": fileUrl?["fileUrl"]
-                            ],
-                            "type": firstAttchments?["fileType"]
-                        ]
-                        guard let payload = Utilities.stringFromJSONObject(object: payloadDic) else { return  }
-                        jsonString = payload
+                                "payload": [
+                                    "name": firstAttchments?["fileName"],
+                                    "url": fileUrl?["fileUrl"]
+                                ],
+                                "type": firstAttchments?["fileType"]
+                            ]
+                            guard let payload = Utilities.stringFromJSONObject(object: payloadDic) else { return  }
+                            jsonString = payload
+                        }
                     }
                 }
                 let botMessage: BotMessageModel = BotMessageModel()

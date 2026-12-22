@@ -87,6 +87,10 @@ class ImageComponentCollectionViewCell : UICollectionViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
+        // The xib gives contentView no autoresizing mask, so a reused cell can
+        // keep its old, smaller content size. Make it follow the cell's size.
+        self.contentView.frame = self.bounds
+        self.contentView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         
         self.contentView.layer.borderWidth = 0.5
         self.contentView.layer.borderColor = UIColor.white.cgColor
