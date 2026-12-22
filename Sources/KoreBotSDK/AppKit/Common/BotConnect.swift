@@ -64,6 +64,7 @@ open class BotConnect: NSObject {
     public var deleteMsgTitle = "" // Delete button title; empty uses Localizable
     public var enableButtonClicksOnAnyPosition = false
     public var disabledNumbersHyperlink = false
+    public var isShowMinimizeInCloseAlertDialog = true
     // MARK: - init
     public override init() {
         super.init()
@@ -169,6 +170,7 @@ open class BotConnect: NSObject {
         isSame_PageNavigation = sendAllDeepLink
         disabledNumbersHyper_link = disabledNumbersHyperlink
         buttons_Remain_Clickable = enableButtonClicksOnAnyPosition
+        isShowMinimize_InCloseAlertDialog = isShowMinimizeInCloseAlertDialog
         if !isIntialiseFileUpload{
             isIntialiseFileUpload = true
             filesUpload()

@@ -3990,19 +3990,6 @@ extension ChatMessagesViewController {
         closeButton.translatesAutoresizingMaskIntoConstraints = false
         buttonContainer.addSubview(closeButton)
         
-        let vertSep2 = UIView()
-        vertSep2.backgroundColor = UIColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1.0)
-        vertSep2.translatesAutoresizingMaskIntoConstraints = false
-        buttonContainer.addSubview(vertSep2)
-        
-        let minimizeButton = UIButton(type: .system)
-        minimizeButton.setTitle(minimizeMsg, for: .normal)
-        minimizeButton.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
-        minimizeButton.setTitleColor(.lightRoyalBlue, for: .normal)
-        minimizeButton.addTarget(self, action: #selector(minimizePopupAction), for: .touchUpInside)
-        minimizeButton.translatesAutoresizingMaskIntoConstraints = false
-        buttonContainer.addSubview(minimizeButton)
-        
         NSLayoutConstraint.activate([
             messageLabel.topAnchor.constraint(equalTo: cardView.topAnchor, constant: 20),
             messageLabel.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: 20),
@@ -4031,8 +4018,29 @@ extension ChatMessagesViewController {
             closeButton.topAnchor.constraint(equalTo: buttonContainer.topAnchor),
             closeButton.bottomAnchor.constraint(equalTo: buttonContainer.bottomAnchor),
             closeButton.leadingAnchor.constraint(equalTo: vertSep1.trailingAnchor),
-            closeButton.widthAnchor.constraint(equalTo: cancelButton.widthAnchor),
-            
+            closeButton.widthAnchor.constraint(equalTo: cancelButton.widthAnchor)
+        ])
+        
+        // Show the Minimize button only when the client enables it.
+        guard isShowMinimize_InCloseAlertDialog else {
+            closeButton.trailingAnchor.constraint(equalTo: buttonContainer.trailingAnchor).isActive = true
+            return
+        }
+        
+        let vertSep2 = UIView()
+        vertSep2.backgroundColor = UIColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1.0)
+        vertSep2.translatesAutoresizingMaskIntoConstraints = false
+        buttonContainer.addSubview(vertSep2)
+        
+        let minimizeButton = UIButton(type: .system)
+        minimizeButton.setTitle(minimizeMsg, for: .normal)
+        minimizeButton.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
+        minimizeButton.setTitleColor(.lightRoyalBlue, for: .normal)
+        minimizeButton.addTarget(self, action: #selector(minimizePopupAction), for: .touchUpInside)
+        minimizeButton.translatesAutoresizingMaskIntoConstraints = false
+        buttonContainer.addSubview(minimizeButton)
+        
+        NSLayoutConstraint.activate([
             vertSep2.topAnchor.constraint(equalTo: buttonContainer.topAnchor, constant: 8),
             vertSep2.bottomAnchor.constraint(equalTo: buttonContainer.bottomAnchor, constant: -8),
             vertSep2.leadingAnchor.constraint(equalTo: closeButton.trailingAnchor),
