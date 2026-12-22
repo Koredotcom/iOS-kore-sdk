@@ -816,6 +816,15 @@ public class ChatMessagesViewController: UIViewController, BotMessagesViewDelega
                         return (message, ttsBody)
                     }
                 }
+            }else if (componentModel.type == "video"){
+                if let payload = componentModel.payload as? [String: Any] {
+                    let  componentType = Component(.video)
+                    let optionsComponent: Component = componentType
+                    optionsComponent.payload = Utilities.stringFromJSONObject(object: payload)
+                    message.sentDate = object?.createdOn
+                    message.addComponent(optionsComponent)
+                    return (message, ttsBody)
+                }
             }else if (componentModel.type == "link") {
                 if let payload = componentModel.payload as? [String: Any] {
                     if let dictionary = payload["payload"] as? [String: Any] {
@@ -2370,8 +2379,25 @@ extension ChatMessagesViewController {
                     continue
                 }
                 
-                guard let jsonString = data["text"] as? String else {
+                guard var jsonString = data["text"] as? String else {
                     continue
+                }
+                
+                if let channels = message.channels, let attachments = channels.first?.attachments {
+                    if attachments.count > 0{
+                        let firstAttchments = attachments.first
+                        let fileUrl = firstAttchments?["url"] as? [String: Any]
+                        var payloadDic: [String: Any] = [
+                            "name": firstAttchments?["fileName"],
+                            "payload": [
+                                "name": firstAttchments?["fileName"],
+                                "url": fileUrl?["fileUrl"]
+                            ],
+                            "type": firstAttchments?["fileType"]
+                        ]
+                        guard let payload = Utilities.stringFromJSONObject(object: payloadDic) else { return  }
+                        jsonString = payload
+                    }
                 }
                 
                 let botMessage: BotMessageModel = BotMessageModel()

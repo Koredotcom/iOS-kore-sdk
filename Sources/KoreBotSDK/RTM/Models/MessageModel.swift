@@ -109,6 +109,7 @@ open class BotMessages: Mappable {
     open var messageId: String?
     open var tags: Tags?
     open var isA: Bool?
+    open var channels:[BotMessageChannels]?
     // MARK: -
     public required init?(map: Map) {
         
@@ -131,6 +132,7 @@ open class BotMessages: Mappable {
         messageId <- map["_id"]
         tags <- map["tags"]
         isA <- map["isA"]
+        channels <- map["channels"]
     }
 }
 
@@ -145,6 +147,20 @@ open class BotMessageComponents: Mappable {
     
     public func mapping(map: Map) {
         data <- map["data"]
+    }
+}
+
+// MARK: - BotMessageChannels
+open class BotMessageChannels: Mappable {
+    open var attachments: [[String: Any]]?
+    
+    // MARK: -
+    public required init?(map: Map) {
+        
+    }
+    
+    public func mapping(map: Map) {
+        attachments <- map["attachments"]
     }
 }
 

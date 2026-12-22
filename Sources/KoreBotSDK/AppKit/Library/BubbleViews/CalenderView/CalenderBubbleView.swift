@@ -66,7 +66,7 @@ class CalenderBubbleView: BubbleView {
             self.tileBgv.roundCorners([ .layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMaxXMaxYCorner], radius: 15.0, borderColor: UIColor.lightGray, borderWidth: 1.5)
         }
         let views: [String: UIView] = ["tileBgv": tileBgv]
-               self.cardView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "V:|-15-[tileBgv]-5-|", options: [], metrics: nil, views: views))
+               self.cardView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "V:|-0-[tileBgv]-0-|", options: [], metrics: nil, views: views))
         self.cardView.addConstraints(NSLayoutConstraint.constraints(withVisualFormat: "H:|-0-[tileBgv]", options: [], metrics: nil, views: views))
              
         self.titleLbl = UILabel(frame: CGRect.zero)
@@ -214,7 +214,7 @@ class CalenderBubbleView: BubbleView {
             textSize.height = self.titleLbl.font.pointSize
         }
         let attributionHeight = (isShowAnswerdByAi && !isAgentConnectedMessage && tailPosition == .left) ? 24.0 : 0.0
-        return CGSize(width: 0.0, height: textSize.height + 20 + attributionHeight)
+        return CGSize(width: 0.0, height: textSize.height + 10 + attributionHeight)
     }
     
     @objc fileprivate func SelectAllButtonAction(_ sender: AnyObject!) {
