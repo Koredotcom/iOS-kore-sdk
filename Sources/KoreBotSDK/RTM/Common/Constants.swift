@@ -12,7 +12,7 @@ open class Constants: NSObject {
     public static var KORE_BOT_SERVER = String(format: "https://pilot-bots.kore.com")
     struct URL {
         static let baseUrl = KORE_BOT_SERVER
-        static let jwtAuthorizationUrl = String(format: "%@/api/1.1/oAuth/token/jwtgrant", KORE_BOT_SERVER)
+        static let jwtAuthorizationUrl = String(format: "%@/api/oAuth/token/jwtgrant", KORE_BOT_SERVER)
         static let rtmUrl = String(format: "%@/api/rtm/start", KORE_BOT_SERVER)
         static let historyUrl = String(format: "%@/api/1.1/botmessages/rtm", KORE_BOT_SERVER)
         static func subscribeUrl(_ userId: String!) -> String {

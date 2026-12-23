@@ -26,7 +26,7 @@ open class HTTPRequestManager : NSObject {
         let urlString = Constants.URL.jwtAuthorizationUrl
         let parameters: [String: Any] = ["assertion": token, "botInfo": botInfo]
         
-        let dataRequest = sessionManager.request(urlString, method: .post, parameters: parameters)
+        let dataRequest = sessionManager.request(urlString, method: .post, parameters: parameters, encoding: JSONEncoding.default)
         dataRequest.validate().responseJSON { (response) in
             if let _ = response.error {
                 let code = response.error?.responseCode ?? 0
@@ -73,7 +73,7 @@ open class HTTPRequestManager : NSObject {
         ]
         
         let parameters: [String: Any] = ["botInfo": botInfo, "authorization": accessToken]
-        let dataRequest = sessionManager.request(urlString, method: .post, parameters: parameters, headers: headers)
+        let dataRequest = sessionManager.request(urlString, method: .post, parameters: parameters, encoding: JSONEncoding.default, headers: headers)
         dataRequest.validate().responseJSON { (response) in
             if let _ = response.error {
                 let error: NSError = NSError(domain: "", code: 0, userInfo: [:])
