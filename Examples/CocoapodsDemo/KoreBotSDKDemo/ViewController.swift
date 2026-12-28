@@ -30,6 +30,27 @@ class ViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         // Do any additional setup after loading the view.
+        removeLegacyChatDownloads()
+    }
+
+    // MARK: Delete downloads saved by SDK 6.0.3 and older
+    // SDK 6.0.3 and older saved PDF, file and video downloads in the app's
+    // Documents folder, which is included in device backups. The SDK never deletes
+    // them by itself, because their names could match the app's own files.
+    // Call this once when the app starts, and keep any file that belongs to the app.
+    func removeLegacyChatDownloads() {
+        // Names of files this app keeps in Documents. The demo app keeps none.
+        let appFileNames: Set<String> = []
+
+        // To only see what would be deleted:
+        // print(botConnect.legacyChatDownloads())
+
+        let removed = botConnect.removeLegacyChatDownloads { fileURL in
+            !appFileNames.contains(fileURL.lastPathComponent)
+        }
+        if !removed.isEmpty {
+            print("Deleted chat downloads saved by SDK 6.0.3 and older: \(removed.map(\.lastPathComponent))")
+        }
     }
     
     /*

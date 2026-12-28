@@ -73,6 +73,19 @@ botConnect.show()
 
 On iOS, messages are cached in an in-memory Core Data store for the active app process. The SDK does not create `Documents/.Bots.sqlite`; after an app restart, history is loaded again from the server when the chat connects. The in-memory cache is cleared when the process exits.
 
+Files the user downloads from the chat (PDF, audio and video) are staged in the app's temporary folder only for the share sheet, and deleted when it closes. Copies of files picked for upload are kept in the app's `Library/Caches/Kora` folder, which is not included in device backups. When the chat starts, the SDK deletes `Documents/Library/Caches/Kora`, where earlier versions kept those copies.
+
+SDK 6.0.3 and older saved downloads in the top level of `Documents`, so they are included in device backups. The SDK doesn't delete them by itself, because their names come from the download URLs and could match the app's own files. To delete them, call `removeLegacyChatDownloads(where:)` once, for example when the app starts:
+
+```swift
+let removed = BotConnect().removeLegacyChatDownloads { fileURL in
+    // Return false for any file that belongs to the app.
+    !myAppFileNames.contains(fileURL.lastPathComponent)
+}
+```
+
+`legacyChatDownloads()` returns the same files without deleting them. A file is returned only if it was saved by the PDF/file template (`<name from URL><Unix time>.<ext>`) or the video menu (`<Unix time><name from URL>`), has a letter right next to the 10-digit time, and was created within an hour after that time. Audio downloads were named only from their URLs, so they can't be identified and are never returned. Files whose creation date changed, for example after a restore from a backup, aren't returned either.
+
 ---
 
 ### 3.3 Connection & network
@@ -253,6 +266,8 @@ These are configured separately from the properties above but are commonly used 
 | `minimizeChatBot()` | Programmatic minimize |
 | `closeChatBot()` | Programmatic close |
 | `unsubscribeNotifications()` | Manual push unsubscribe |
+| `legacyChatDownloads()` | List PDF/file and video downloads that SDK 6.0.3 and older saved in `Documents` |
+| `removeLegacyChatDownloads(where:)` | Delete those downloads, except the files the closure rejects |
 
 ---
 

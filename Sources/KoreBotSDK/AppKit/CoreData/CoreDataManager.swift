@@ -21,6 +21,8 @@ class CoreDataManager: NSObject {
         // Remove a database left behind by SDK versions that persisted chat data.
         // The current store is in-memory and must never reopen the legacy file.
         self.removeLegacyPersistentStoreFiles()
+        // Remove upload copies that older SDK versions kept inside Documents.
+        KAFileUtilities.removeLegacyUploadFolder()
         self.saveChanges()
     }
     

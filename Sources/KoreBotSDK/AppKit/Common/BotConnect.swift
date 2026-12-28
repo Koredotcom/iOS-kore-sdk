@@ -228,6 +228,27 @@ open class BotConnect: NSObject {
         return botViewController?.socketConnectionStateDescription() ?? "None"
     }
     
+    // MARK: - Downloads saved by SDK 6.0.3 and older
+    /// Files that SDK 6.0.3 and older saved in the app's Documents folder when
+    /// the user downloaded a file (PDF and other file templates) or a video from
+    /// the chat. Those files are included in device backups.
+    ///
+    /// The SDK finds them by their names, which hold the time the download started,
+    /// and by their creation dates. Check the result against the app's own file
+    /// names before deleting. Audio downloads were named only from their URLs and
+    /// can't be told apart from other files, so they are never returned.
+    public func legacyChatDownloads() -> [URL] {
+        return LegacyChatDownloads.find()
+    }
+    
+    /// Deletes the files `legacyChatDownloads()` returns, except those for which
+    /// `shouldRemove` returns `false`, and returns the files deleted.
+    /// The SDK never calls this itself; call it, for example, once when the app starts.
+    @discardableResult
+    public func removeLegacyChatDownloads(where shouldRemove: (URL) -> Bool = { _ in true }) -> [URL] {
+        return LegacyChatDownloads.remove(where: shouldRemove)
+    }
+    
     public func setCustom_JwToken(customJWToken: String, customData:[String: Any], queryParameters:[[String: Any]]){
         SDKConfiguration.botConfig.customJWToken = customJWToken
         SDKConfiguration.botConfig.customData = customData as [String: Any]

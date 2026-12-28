@@ -31,16 +31,47 @@ public class KAFileUtilities: NSObject {
     
     // MARK: - add kora cache directories
     func setKoraContainerURL() { //kk
-        guard let containerUrl = KoraApplication.sharedInstance.getContainerURL() else {
+        // Keep copies of files picked for upload in the app's Caches folder,
+        // which is not included in device backups.
+        guard let cachesUrl = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return
         }
 
-        koraContainerPath = String(format: "\(containerUrl.path)/Library/Caches/Kora")
+        koraContainerPath = cachesUrl.appendingPathComponent("Kora").path
         if (FileManager.default.fileExists(atPath: "\(koraContainerPath)/\(KAAsset.attachment.folder)") == false) {
             _ = addDirectory(name: KAAsset.image.folder, atDirectoryPath: koraContainerPath)
             _ = addDirectory(name: KAAsset.video.folder, atDirectoryPath: koraContainerPath)
             _ = addDirectory(name: KAAsset.audio.folder, atDirectoryPath: koraContainerPath)
             _ = addDirectory(name: KAAsset.attachment.folder, atDirectoryPath: koraContainerPath)
+        }
+    }
+    
+    /// Deletes `Documents/Library/Caches/Kora`, where SDK 6.0.4 and older kept
+    /// copies of files picked for upload. Being inside Documents, it was included
+    /// in device backups. The empty `Library/Caches` and `Library` folders the SDK
+    /// created above it are removed too; anything the app keeps there is left alone.
+    static func removeLegacyUploadFolder() {
+        let fileManager = FileManager.default
+        guard let documentsUrl = fileManager.urls(for: .documentDirectory, in: .userDomainMask).last else {
+            return
+        }
+        let libraryUrl = documentsUrl.appendingPathComponent("Library")
+        let cachesUrl = libraryUrl.appendingPathComponent("Caches")
+        let koraUrl = cachesUrl.appendingPathComponent("Kora")
+        guard fileManager.fileExists(atPath: koraUrl.path) else {
+            return
+        }
+        do {
+            try fileManager.removeItem(at: koraUrl)
+        } catch {
+            NSLog("Unable to remove legacy upload folder at %@: %@", koraUrl.path, error.localizedDescription)
+            return
+        }
+        for folderUrl in [cachesUrl, libraryUrl] {
+            guard let contents = try? fileManager.contentsOfDirectory(atPath: folderUrl.path), contents.isEmpty else {
+                return
+            }
+            try? fileManager.removeItem(at: folderUrl)
         }
     }
     
@@ -428,5 +459,92 @@ extension UIImage {
         }
         
         return self
+    }
+}
+
+
+// MARK: - Downloads saved by SDK 6.0.3 and older
+
+/// Finds the chat downloads that SDK 6.0.3 and older saved in the top level of
+/// the app's Documents folder. Those versions named the files:
+/// - PDF and other file-template downloads: `<name from URL><Unix time>.<ext>`
+///   (the first versions used `downloand<Unix time>.pdf`)
+/// - videos saved from the video menu: `<Unix time><last part of URL>`
+/// - audio: `<last part of URL>`. Nothing marks these names, so audio is not found.
+///
+/// The Unix time is the moment the download started. A file matches only if:
+/// - its name has one of the shapes above, with a letter right next to the
+///   10-digit time (so `IMG_1700000000.jpg` and `1700000000123.jpg` don't match), and
+/// - it was created within an hour after that time.
+/// A file whose creation date has changed, for example after a restore from a
+/// backup, is not found. Finding too few files is preferred to deleting an app file.
+enum LegacyChatDownloads {
+    private static let timestampLength = 10
+    private static let maxDownloadDuration: TimeInterval = 60 * 60
+    private static let clockTolerance: TimeInterval = 5
+    private static let resourceKeys: Set<URLResourceKey> = [.isRegularFileKey, .creationDateKey]
+
+    static func find() -> [URL] {
+        let fileManager = FileManager.default
+        guard let documentsUrl = fileManager.urls(for: .documentDirectory, in: .userDomainMask).last,
+              let contents = try? fileManager.contentsOfDirectory(at: documentsUrl, includingPropertiesForKeys: Array(resourceKeys), options: [.skipsHiddenFiles]) else {
+            return []
+        }
+        return contents.filter(isLegacyDownload)
+    }
+
+    /// Deletes the files `find()` returns that `shouldRemove` accepts, and returns those deleted.
+    static func remove(where shouldRemove: (URL) -> Bool) -> [URL] {
+        var removed: [URL] = []
+        for fileUrl in find() where shouldRemove(fileUrl) {
+            do {
+                try FileManager.default.removeItem(at: fileUrl)
+                removed.append(fileUrl)
+            } catch {
+                NSLog("Unable to remove legacy chat download at %@: %@", fileUrl.path, error.localizedDescription)
+            }
+        }
+        return removed
+    }
+
+    private static func isLegacyDownload(_ fileUrl: URL) -> Bool {
+        guard let values = try? fileUrl.resourceValues(forKeys: resourceKeys),
+              values.isRegularFile == true,
+              let creationDate = values.creationDate else {
+            return false
+        }
+        let name = fileUrl.lastPathComponent
+        let downloadTimes = [fileTemplateDownloadTime(in: name), videoDownloadTime(in: name)].compactMap { $0 }
+        return downloadTimes.contains { downloadTime in
+            let elapsed = creationDate.timeIntervalSince1970 - downloadTime
+            return elapsed >= -clockTolerance && elapsed <= maxDownloadDuration
+        }
+    }
+
+    /// `<name from URL><Unix time>.<ext>`: the time ends the name, before the extension.
+    private static func fileTemplateDownloadTime(in name: String) -> TimeInterval? {
+        let nsName = name as NSString
+        let stem = nsName.deletingPathExtension
+        guard !nsName.pathExtension.isEmpty, stem.count > timestampLength,
+              stem.dropLast(timestampLength).last?.isLetter == true else {
+            return nil
+        }
+        return unixTime(stem.suffix(timestampLength))
+    }
+
+    /// `<Unix time><last part of URL>`: the time starts the name.
+    private static func videoDownloadTime(in name: String) -> TimeInterval? {
+        guard name.count > timestampLength,
+              name.dropFirst(timestampLength).first?.isLetter == true else {
+            return nil
+        }
+        return unixTime(name.prefix(timestampLength))
+    }
+
+    private static func unixTime(_ digits: Substring) -> TimeInterval? {
+        guard digits.allSatisfy({ ("0"..."9").contains($0) }) else {
+            return nil
+        }
+        return TimeInterval(String(digits))
     }
 }
