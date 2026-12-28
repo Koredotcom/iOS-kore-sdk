@@ -2827,6 +2827,7 @@ extension ChatMessagesViewController: FMPhotoPickerViewControllerDelegate {
             DispatchQueue.main.async {
                 
                 self.removeActivityIndicator(spinner: activityIndicator)
+                self.showAlert(title: appDisplayName, message: pleaseTryAgain)
             }
             debugPrint("Failed to upload a \(component.templateType ?? "")")
         })
