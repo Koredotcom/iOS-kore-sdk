@@ -59,10 +59,6 @@ class KAOperation: Foundation.Operation {
 
 class KAComponentOperation: KAOperation {
     // constants
-    let SMALL_CHUNK_SIZE: Int = 512 * 1024
-    let MEDIUM_CHUNK_SIZE: Int = 1000 * 1024 // 1000 KB
-    let LARGE_CHUNK_SIZE: Int = 2 * 1024 * 1024 //2 MB
-    
     let KORE_SERVER = SDKConfiguration.serverConfig.JWT_SERVER
     var component: Component!
     var error: Error?
@@ -110,7 +106,9 @@ class KAComponentOperation: KAOperation {
         super.start()
         completionGroup.enter()
         sendComponent({ [unowned self] (status) in
-            self.uploadChunks()
+            if status {
+                self.uploadChunks()
+            }
             self.completionGroup.leave()
         })
         
@@ -120,12 +118,21 @@ class KAComponentOperation: KAOperation {
     }
     
     func finish() {
+        // An upload without a file id is a failure, so the caller always gets success or failure.
+        if error == nil && component.componentFileId == nil {
+            error = uploadError("The file was not uploaded")
+        }
         self.state = .finished
+    }
+    
+    func uploadError(_ message: String, code: Int = 0) -> Error {
+        return NSError(domain: "KAComponentOperation", code: code, userInfo: [NSLocalizedDescriptionKey: message])
     }
     
     // MARK: - file token operation
     func fileTokenRequest(with block: ((_ status: Bool) -> Void)?) {
         guard let account = account else {
+            error = uploadError("No account for the upload")
             block?(false)
             return
         }
@@ -145,8 +152,8 @@ class KAComponentOperation: KAOperation {
             self.updateProgress()
         })
         dataRequest.validate().responseJSON { (response) in
-            if let _ = response.error {
-                self.error = self.error
+            if let error = response.error {
+                self.error = error
                 block?(false)
                 return
             }
@@ -160,7 +167,7 @@ class KAComponentOperation: KAOperation {
                 }
                 block?(true)
             } else {
-                self.error = self.error
+                self.error = self.uploadError("Invalid file token response")
                 block?(false)
             }
         }
@@ -175,20 +182,22 @@ class KAComponentOperation: KAOperation {
         let fileType = component.templateType
         let fileExtension = component.fileMeta.fileExtn!
         let filePath = "\(KAFileUtilities.shared.path(for: fileName!, of: fileType!, with: fileExtension))"
-        let fileHandle: FileHandle! = FileHandle(forReadingAtPath: filePath)
-        if fileHandle == nil {
+        guard let fileHandle = FileHandle(forReadingAtPath: filePath) else {
             print("KAComponentOperation :: chunkUploadOperationWithChunkInfo :: File doesnt exist at path : \(filePath)")
-            fileHandle.closeFile()
+            error = uploadError("File not found")
             block?(false)
             return
         }
         
         fileHandle.seek(toFileOffset: UInt64(chunk.offset))
         let chunkedData = fileHandle.readData(ofLength: chunk.size)
+        fileHandle.closeFile()
         
         //Set Your URL
         let api_url = fileUploadUrl()
-        guard let url = URL(string: api_url) else {
+        guard let url = URL(string: api_url), let account = account else {
+            error = uploadError("Cannot start the upload")
+            block?(false)
             return
         }
         
@@ -214,7 +223,7 @@ class KAComponentOperation: KAOperation {
         }
         
         // Now Execute
-        account?.sessionManager.upload(multipartFormData: { [unowned self] multiPart in
+        account.sessionManager.upload(multipartFormData: { [unowned self] multiPart in
             
             for (key, value) in parameterDict {
                 if let temp = value as? String {
@@ -249,41 +258,25 @@ class KAComponentOperation: KAOperation {
             }
             
         })
+        .validate()
         .responseJSON(completionHandler: { [unowned self] data in
             switch data.result {
-            case .success(_):
-                do {
-                    let dictionary = try JSONSerialization.jsonObject(with: data.data!, options: .fragmentsAllowed) as! NSDictionary
-                    self.error = self.error
-                    let success = (error == nil) ? true : false
-                    chunk.uploaded = success
-                    if success == true, let dictionary = dictionary as? [String: Any] {
-                        if let fileId = dictionary["fileId"] {
-                            self.component.componentFileId = fileId as? String
-                        }
-                        if let hash = dictionary["hash"] {
-                            self.component.componentHash = hash as? String
-                        }
-                    }
-                    self.mergeResponseProgress = 1.0
-                    self.updateProgress()//kk
-                    block?(success)
+            case .success(let value):
+                guard let dictionary = value as? [String: Any], let fileId = dictionary["fileId"] as? String else {
+                    self.error = self.uploadError("The upload response has no file id")
+                    block?(false)
+                    return
                 }
-                catch {
-                    // catch error.
-                    print("catch error")
-                    self.error = self.error
-                }
-                break
-                
-            case .failure(_):
-                print("failure")
-                self.error = self.error
-                break
-                
+                self.component.componentFileId = fileId
+                self.component.componentHash = dictionary["hash"] as? String
+                chunk.uploaded = true
+                self.mergeResponseProgress = 1.0
+                self.updateProgress()
+                block?(true)
+            case .failure(let error):
+                self.error = error
+                block?(false)
             }
-            
-            
         })
     }
     
@@ -301,78 +294,42 @@ class KAComponentOperation: KAOperation {
     
     // MARK: - create and send chunks
     func sendComponent(_ block: ((_ status: Bool) -> Void)?) {
-        var chunkSize: Int = 0
         let fileName = component.fileMeta.fileName
         let fileType = component.templateType
         let fileExtension = component.fileMeta.fileExtn!
         
         let filePath = "\(KAFileUtilities.shared.path(for: fileName!, of: fileType!, with: fileExtension))"
         
-        let fileManager = FileManager.default
-        if fileManager.fileExists(atPath: filePath) == false {
-            print("KAComponentOperation :: addComponent :: File is not existed at path : \(filePath)")
-            block?(false)
-            return
-        }
-        
-        var currentOffset: Int = 0
         let attributes = try? FileManager.default.attributesOfItem(atPath: filePath)
-        component.fileMeta.fileSize = attributes![FileAttributeKey.size] as! UInt64
-        if !sizeLimitCheck(bytes: Int64(component.fileMeta.fileSize)) {
-            error = NSError(domain:"", code: 801, userInfo: [NSLocalizedDescriptionKey: "File Size Error"]) as Error
+        guard let fileSize = attributes?[FileAttributeKey.size] as? UInt64, fileSize > 0 else {
+            print("KAComponentOperation :: addComponent :: File is missing or empty at path : \(filePath)")
+            error = uploadError("File is missing or empty")
             block?(false)
             return
         }
-        component.componentSize = String(attributes![FileAttributeKey.size] as! UInt64)
-        var fileHandle: FileHandle! = FileHandle(forReadingAtPath: filePath)
+        component.fileMeta.fileSize = fileSize
+        if !sizeLimitCheck(bytes: Int64(fileSize)) {
+            error = uploadError("File Size Error", code: 801)
+            block?(false)
+            return
+        }
+        component.componentSize = String(fileSize)
         switch fileType {
         case KAAsset.image.fileType:
             component.fileMeta.fileExtn = KAAsset.image.fileExtension
-            chunkSize = SMALL_CHUNK_SIZE
         case KAAsset.video.fileType:
             component.fileMeta.fileExtn = KAAsset.video.fileExtension
-            chunkSize = MEDIUM_CHUNK_SIZE
         default:
-            component.fileMeta.fileExtn = component.fileMeta.fileExtn
-            chunkSize = MEDIUM_CHUNK_SIZE
             break
         }
         
-        if fileHandle == nil {
-            print("KAComponentOperation :: addComponent :: unable to locate file")
-            var fileExists = false
-            repeat {
-                fileExists = FileManager.default.fileExists(atPath: filePath)
-            } while !fileExists
-            fileHandle = FileHandle(forReadingAtPath: filePath)
-            print("KAComponentOperation :: file exists now - opening the fileHandle")
-        }
-        
-        fileHandle?.seek(toFileOffset: UInt64(currentOffset))
-        print("KAComponentOperation :: addComponent :: FILE SIZE : \(component.fileMeta.fileSize)")
-        var chunkNumber: Int = 0
-        repeat {
-            fileHandle?.seek(toFileOffset: UInt64(currentOffset))
-            let data = fileHandle?.readData(ofLength: chunkSize)
-            print("CHUNK NUMBER : \(chunkNumber), CHUNK LENGTH : \(UInt(data?.count ?? 0))")
-            let thisChunkSize = Int((data?.count ?? 0))
-            print("KAComponentOperation :: addComponent :: \(thisChunkSize) bytes read as last chunk")
-            if Int(thisChunkSize) > 0 {
-                
-            } else {
-                break
-            }
-            
-            let chunk = Chunk()
-            chunk.number = chunkNumber
-            chunk.offset = currentOffset
-            chunk.size = data?.count ?? 0
-            component.fileMeta.chunks.append(chunk)
-            print("KAComponentOperation :: addComponent :: Chunk Length : \(thisChunkSize)")
-            currentOffset += thisChunkSize
-            chunkNumber += 1
-        } while (true)
-        component.fileMeta.numberOfChunks = chunkNumber
+        // The upload API stores every request as a complete file, so the file must go in one request.
+        let chunk = Chunk()
+        chunk.number = 0
+        chunk.offset = 0
+        chunk.size = Int(fileSize)
+        component.fileMeta.chunks = [chunk]
+        component.fileMeta.numberOfChunks = 1
         
         numberOfTasks = Double(component.fileMeta.chunks.count) + 3.0
         block?(true)
