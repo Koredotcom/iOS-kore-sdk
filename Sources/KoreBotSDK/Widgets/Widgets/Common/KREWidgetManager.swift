@@ -255,7 +255,7 @@ public class KREWidgetManager: NSObject {
             guard let userId = KREWidgetManager.shared.user?.userId else {
                 return
             }
-            var urlString = baseUrl + String(format:"api/1.1/ka/users/%@/layout", userId)
+            var urlString = baseUrl + String(format:"api/ka/users/%@/layout", userId)
             let headers = getRequestHeaders()
             
             let dataRequest = sessionManager.request(urlString, method: .put, parameters: parameters, headers: headers)

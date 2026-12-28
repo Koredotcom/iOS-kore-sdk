@@ -71,7 +71,7 @@ public class KREDriveListManager: NSObject {
             guard let userId = KREWidgetManager.shared.user?.userId else {
                 return
             }
-            let urlApi = baseUrl + String(format:"api/1.1/ka/users/%@/calendar/updateEvent", userId)
+            let urlApi = baseUrl + String(format:"api/ka/users/%@/calendar/updateEvent", userId)
             let headers = KREWidgetManager.shared.getRequestHeaders()
             
             let dataRequest = sessionManager.request(urlApi, method: .post, parameters: parameters, headers: headers)
@@ -102,7 +102,7 @@ public class KREDriveListManager: NSObject {
             guard let userId = KREWidgetManager.shared.user?.userId else {
                 return
             }
-            var urlApi = baseUrl + String(format:"api/1.1/ka/users/%@/widgets/layout", userId)
+            var urlApi = baseUrl + String(format:"api/ka/users/%@/widgets/layout", userId)
             let headers = KREWidgetManager.shared.getRequestHeaders()
             
             let dataRequest = sessionManager.request(urlApi, method: .put, parameters: parameters, headers: headers)
@@ -132,7 +132,7 @@ public class KREDriveListManager: NSObject {
             guard let userId = KREWidgetManager.shared.user?.userId else {
                 return
             }
-            var urlApi = baseUrl + String(format:"api/1.1/ka/users/%@/panels/%@/layout",userId, panelId)
+            var urlApi = baseUrl + String(format:"api/ka/users/%@/panels/%@/layout",userId, panelId)
             let headers = KREWidgetManager.shared.getRequestHeaders()
             
             let dataRequest = sessionManager.request(urlApi, method: .post, parameters: parameters, headers: headers)
@@ -161,7 +161,7 @@ public class KREDriveListManager: NSObject {
                 return
             }
             
-            let urlApi = baseUrl + String(format:"api/1.1/ka/users/%@/calendar/getSpecificEvent", userId)
+            let urlApi = baseUrl + String(format:"api/ka/users/%@/calendar/getSpecificEvent", userId)
             let parameters = ["eventId": eventId]
             
             let dataRequest = sessionManager.request(urlApi, method: .post, parameters: parameters)

@@ -420,11 +420,11 @@ class KAComponentOperation: KAOperation {
         var server = ""
         if let botServer = component.componentServer {
             server = botServer + "/"
-            return "\(server)api/1.1/attachment/file/\(fileMeta.fileToken ?? "")/chunk"
+            return "\(server)api/attachment/file/\(fileMeta.fileToken ?? "")/chunk"
         } else {
             server = KORE_SERVER
         }
-        return "\(server)api/1.1/users/\(userId)/file/\(fileMeta.fileToken ?? "")/chunk"
+        return "\(server)api/users/\(userId)/file/\(fileMeta.fileToken ?? "")/chunk"
     }
     
     func fileUploadUrl() -> String {
@@ -434,7 +434,7 @@ class KAComponentOperation: KAOperation {
             if SDKConfiguration.botConfig.isWebhookEnabled{
                 return "\(server)api/attachments/file/\(SDKConfiguration.botConfig.botId)/ivr"
             }else{
-                return "\(server)api/1.1/attachment/file"
+                return "\(server)api/attachment/file"
             }
         } else {
             server = KORE_SERVER
@@ -444,28 +444,28 @@ class KAComponentOperation: KAOperation {
     
     func fileTokenUrl(with userId: String) -> String {
         var server = ""
-    https://koradev-bots.kora.ai/api/1.1/attachment/file/token
+    https://koradev-bots.kora.ai/api/attachment/file/token
         if let botServer = component.componentServer {
             server = botServer + "/"
             if SDKConfiguration.botConfig.isWebhookEnabled{
                 return "\(server)api/attachments/\(SDKConfiguration.botConfig.botId)/ivr/token"
             }else{
-                return "\(server)api/1.1/attachment/file/token"
+                return "\(server)api/attachment/file/token"
             }
         } else {
             server = KORE_SERVER
         }
-        return "\(server)api/1.1/users/\(userId)/file/token"
+        return "\(server)api/users/\(userId)/file/token"
     }
     
     func mergeRequestUrl(with userId: String, fileMeta: FileMeta) -> String {
         var server = ""
         if let botServer = component.componentServer {
             server = botServer + "/"
-            return "\(server)api/1.1/attachment/file/\(fileMeta.fileToken ?? "")"
+            return "\(server)api/attachment/file/\(fileMeta.fileToken ?? "")"
         } else {
             server = KORE_SERVER
         }
-        return "\(server)api/1.1/users/\(userId )/file/\(fileMeta.fileToken ?? "")"
+        return "\(server)api/users/\(userId )/file/\(fileMeta.fileToken ?? "")"
     }
 }

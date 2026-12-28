@@ -236,7 +236,7 @@ extension KREIdentityImageView {
         
         let PROFILE_IMAGE_SIZE_LARGE = 128
         let imageName = String(format: "d_%dx%d_profile.png", PROFILE_IMAGE_SIZE_LARGE, PROFILE_IMAGE_SIZE_LARGE)
-        let urlString = String(format: "%@api/1.1/getMediaStream/profilePictures/%@/%@", server, userId, imageName)
+        let urlString = String(format: "%@api/getMediaStream/profilePictures/%@/%@", server, userId, imageName)
         return URL(string: urlString)
     }
         
